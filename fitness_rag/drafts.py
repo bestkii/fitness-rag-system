@@ -59,11 +59,16 @@ class DraftStore:
             )
         content = draft["content"]
         hashtags = " ".join(f"#{tag}" for tag in content["hashtags"])
+        cards = "\n\n".join(
+            f"{index}. {card['heading']}\n{card['copy']}"
+            for index, card in enumerate(content.get("carousel", []), 1)
+        )
+        carousel = f"图文卡片文案\n{cards}\n\n" if cards else ""
         sources = "\n".join(
             f"[S{index}] {source['title']} — {source['url']}"
             for index, source in enumerate(draft["research"]["sources"], 1)
         )
         return (
             f"{content['title']}\n\n{content['body']}\n\n{hashtags}\n\n"
-            f"审核状态：{draft['status']}\n\n来源（发布前请逐条打开核对）：\n{sources}\n"
+            f"{carousel}审核状态：{draft['status']}\n\n来源（发布前请逐条打开核对）：\n{sources}\n"
         )

@@ -8,6 +8,56 @@ It deliberately stops before publication.
 > This is a coursework prototype built from synthetic model-generated text. It is
 > not a medical fact-checker and must not be used for health decisions.
 
+## Try the Xiaohongshu workflow offline
+
+Run this from the repository root with Python 3.12. No package installation,
+model download, API key or social account is needed.
+
+```sh
+python -X utf8 scripts/demo_offline.py
+```
+
+The [demo](scripts/demo_offline.py) starts with two fictional cards about
+logging rest periods. Both point to the same topic. The real normaliser keeps
+one, the query planner generates two searches, and a fixture supplies overlapping
+results. The evidence is deliberately weak so you can see the review flags.
+
+```text
+Unique topics: 1
+Query: resistance training systematic review meta-analysis
+Query: resistance training guideline consensus randomized trial
+Unique sources: 2
+Review flag: Fewer than three usable web sources were found.
+Review flag: Fewer than two authoritative or academic sources were found.
+Export before approval: blocked
+Export after simulated approval (sample copy only):
+```
+
+The remaining output is a Chinese text pack with a caption, hashtags, five
+numbered cards and a source list. The demo simulates approval inside a temporary
+directory. It cannot read your draft history or post to an account.
+
+## From a topic to a reviewed post
+
+| Step | What happens in the application | Where to inspect it |
+| --- | --- | --- |
+| Discover | A user starts the collector. It reads visible cards, normalises links and saves topic candidates locally. | [Collector](fitness_rag/xiaohongshu.py) |
+| Research | A selected topic becomes two academic queries. The service removes duplicate URLs, checks relevance and flags thin evidence. | [PubMed and Crossref](fitness_rag/evidence.py), [ranking](fitness_rag/research.py) |
+| Draft | A template or optional language model prepares a caption and five cards. Citation markers are checked against the selected sources. | [Draft generation](fitness_rag/content.py) |
+| Review and export | A reviewer opens the sources and acknowledges review. Export is blocked until approval. The author publishes separately. | [API](app.py), [export](fitness_rag/drafts.py), [tests](tests/test_portfolio_demo.py) |
+
+### What the retrieval benchmark measures
+
+On **300 held-out synthetic queries**, the 512-dimensional BGE model retrieved
+a matching topic pair in its top three results **83.67%** of the time, compared
+with **80.67%** for TF-IDF. The 2,700 indexed records and 300 queries share
+no normalised claim text. These scores describe retrieval on the synthetic
+collection. The drafting workflow uses external research links for citations.
+
+[Full comparison including MRR and nDCG@3](#reproduced-evaluation) ·
+[Saved metrics](artifacts/evaluation_metrics.json) ·
+[Dataset design](DATASET_CARD.md) · [Run the web app](#quick-start)
+
 ## Agent workflow
 
 ```text
@@ -175,11 +225,13 @@ open the homepage and use **Create a sourced draft**. The API endpoints are:
 - `GET /api/content/drafts/{id}/export`: export the text pack
 - `GET /api/trends?keyword=空腹有氧`: inspect locally collected public cards
 
-See `PORTFOLIO_DEMO.md` for the recruiter-facing demo flow.
+For a longer walkthrough with a configured index and local sources, see
+[the interactive demo](PORTFOLIO_DEMO.md).
 
 ## Verification
 
-After building the vector store:
+The core tests run with `requirements-ci.txt`. Two integration tests also
+require the full dependencies and a local vector store built in [Quick start](#quick-start).
 
 ```powershell
 python -m unittest discover -s tests -p "test_*.py" -v
